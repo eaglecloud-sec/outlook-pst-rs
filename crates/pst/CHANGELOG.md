@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (scanlib fork)
+
+- `Message::read_attachment(self: Rc<Self>, sub_node)` reads one attachment
+  through `Rc<dyn Message>`, reusing the existing Unicode/ANSI readers. This
+  lets consumers traverse attachments of embedded messages without downcasts
+  or reopening them as top-level messages. The new required trait method is a
+  Rust source API addition; existing typed attachment read APIs remain intact.
+- Extend the bounded real-PST regression to read the DOCX inside the embedded mail.
+
 ### Fixed (scanlib fork)
 
 - Based on the 1.2.0 source commit `1397836e73b690dbb09663f66056012fced45ff9`.

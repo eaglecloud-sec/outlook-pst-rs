@@ -6,7 +6,7 @@
 use outlook_pst::{
     ltp::prop_context::PropertyValue,
     messaging::{
-        attachment::{Attachment, AttachmentData, UnicodeAttachment},
+        attachment::AttachmentData,
         folder::Folder,
         message::{Message, UnicodeMessage},
         store::{Store, UnicodeStore},
@@ -29,13 +29,13 @@ fn check_folder(store: &Rc<UnicodeStore>, folder: Rc<dyn Folder>) -> usize {
                 .properties()
                 .make_entry_id(NodeId::from(u32::from(row.id())))
                 .unwrap();
-            let msg = UnicodeMessage::read(store.clone(), &entry, None).unwrap();
+            let msg: Rc<dyn Message> = UnicodeMessage::read(store.clone(), &entry, None).unwrap();
             let Some(attachments) = msg.attachment_table() else {
                 continue;
             };
             for row in attachments.rows_matrix() {
                 let node = NodeId::from(u32::from(row.id()));
-                let attachment = UnicodeAttachment::read(msg.clone(), node, None).unwrap();
+                let attachment = msg.clone().read_attachment(node).unwrap();
                 let Some(AttachmentData::Message(embedded)) = attachment.data() else {
                     continue;
                 };
@@ -48,6 +48,24 @@ fn check_folder(store: &Rc<UnicodeStore>, folder: Rc<dyn Folder>) -> usize {
                 };
                 assert!(subject.to_string().ends_with("First email"));
                 assert!(body.to_string().contains("Docx file attached."));
+                let table = embedded
+                    .attachment_table()
+                    .expect("embedded mail has a DOCX");
+                let mut binaries = 0;
+                for row in table.rows_matrix() {
+                    let node = NodeId::from(u32::from(row.id()));
+                    let child = embedded.clone().read_attachment(node).unwrap();
+                    let Some(AttachmentData::Binary(data)) = child.data() else {
+                        panic!("expected a binary DOCX attachment");
+                    };
+                    assert!(data.buffer().starts_with(b"PK\x03\x04"));
+                    assert!(data
+                        .buffer()
+                        .windows(b"word/document.xml".len())
+                        .any(|bytes| bytes == b"word/document.xml"));
+                    binaries += 1;
+                }
+                assert_eq!(binaries, 1);
                 found += 1;
             }
         }

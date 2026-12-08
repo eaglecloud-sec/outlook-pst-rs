@@ -2,7 +2,12 @@
 
 use std::{collections::BTreeMap, io, rc::Rc};
 
-use super::{read_write::*, store::*, *};
+use super::{
+    attachment::{AnsiAttachment, Attachment, UnicodeAttachment},
+    read_write::*,
+    store::*,
+    *,
+};
 use crate::{
     ltp::{
         heap::HeapNode,
@@ -137,6 +142,9 @@ pub trait Message {
     fn properties(&self) -> &MessageProperties;
     fn recipient_table(&self) -> Option<&Rc<dyn TableContext>>;
     fn attachment_table(&self) -> Option<&Rc<dyn TableContext>>;
+    /// Read one attachment from this message's own sub-node tree.
+    /// Works for both ordinary and embedded messages behind `Rc<dyn Message>`.
+    fn read_attachment(self: Rc<Self>, sub_node: NodeId) -> io::Result<Rc<dyn Attachment>>;
 }
 
 struct MessageInner<Pst>
@@ -389,6 +397,10 @@ impl Message for UnicodeMessage {
     fn attachment_table(&self) -> Option<&Rc<dyn TableContext>> {
         self.inner.attachment_table.as_ref()
     }
+
+    fn read_attachment(self: Rc<Self>, sub_node: NodeId) -> io::Result<Rc<dyn Attachment>> {
+        Ok(UnicodeAttachment::read(self, sub_node, None)?)
+    }
 }
 
 impl MessageReadWrite<UnicodePstFile> for UnicodeMessage {
@@ -448,6 +460,10 @@ impl Message for AnsiMessage {
 
     fn attachment_table(&self) -> Option<&Rc<dyn TableContext>> {
         self.inner.attachment_table.as_ref()
+    }
+
+    fn read_attachment(self: Rc<Self>, sub_node: NodeId) -> io::Result<Rc<dyn Attachment>> {
+        Ok(AnsiAttachment::read(self, sub_node, None)?)
     }
 }
 
