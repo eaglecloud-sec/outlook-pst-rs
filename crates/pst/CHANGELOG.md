@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (scanlib fork)
+
+- Based on the 1.2.0 source commit `1397836e73b690dbb09663f66056012fced45ff9`.
+- Accept `PtypObject` (`0x000D`) so attachment property reads reach the method field.
+- Resolve embedded-message data in the attachment's own sub-node tree and release
+  the file lock before reading it. Adapted from upstream PRs
+  [#86](https://github.com/microsoft/outlook-pst-rs/pull/86) and
+  [#88](https://github.com/microsoft/outlook-pst-rs/pull/88).
+- Add opt-in real-PST regression coverage with a bounded child process to detect
+  file-lock deadlocks. Set `SCANLIB_PST_FIXTURE` to Apache Tika's `testPST.pst` and
+  run `cargo test -p outlook-pst --test embedded_message embedded_message_finishes_without_relocking -- --ignored`.
+
 ## [1.2.0](https://github.com/microsoft/outlook-pst-rs/compare/outlook-pst-v1.1.0...outlook-pst-v1.2.0) - 2026-03-17
 
 ### Added
